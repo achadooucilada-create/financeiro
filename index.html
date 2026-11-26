@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Controle de Gastos Pessoais</title>
+  <style>
+    /* Reset básico e fonte limpa */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: #f3f4f6;
+      color: #1f2937;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* Cartão central responsivo */
+    .container {
+      background-color: #ffffff;
+      width: 100%;
+      max-width: 420px;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 6px;
+      color: #111827;
+      text-align: center;
+    }
+
+    p.subtitulo {
+      font-size: 0.9rem;
+      color: #6b7280;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    /* Estilo dos campos do formulário */
+    .campo {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #374151;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 1rem;
+      background-color: #f9fafb;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: #10b981;
+      background-color: #ffffff;
+    }
+
+    /* Botão principal */
+    button {
+      width: 100%;
+      padding: 14px;
+      background-color: #10b981;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background-color 0.2s;
+    }
+
+    button:hover {
+      background-color: #059669;
+    }
+
+    /* Visual do botão enquanto está enviando */
+    button:disabled {
+      background-color: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    /* Caixa de feedback (sucesso ou erro) */
+    #mensagem {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      text-align: center;
+      display: none; /* Começa escondida */
+    }
+
+    .sucesso {
+      background-color: #d1fae5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .erro {
+      background-color: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Novo Gasto</h1>
+    <p class="subtitulo">Registre suas despesas direto na planilha</p>
+
+    <form id="formGastos">
+      <div class="campo">
+        <label for="descricao">Descrição</label>
+        <input type="text" id="descricao" placeholder="Ex: Almoço, Uber, Livro..." required>
+      </div>
+
+      <div class="campo">
+        <label for="categoria">Categoria</label>
+        <select id="categoria" required>
+          <option value="" disabled selected>Selecione uma categoria</option>
+          <option value="Alimentação">Alimentação</option>
+          <option value="Transporte">Transporte</option>
+          <option value="Lazer">Lazer</option>
+          <option value="Estudos">Estudos</option>
+          <option value="Outros">Outros</option>
+        </select>
+      </div>
+
+      <div class="campo">
+        <label for="valor">Valor (R$)</label>
+        <input type="number" id="valor" step="0.01" min="0.01" placeholder="0.00" required>
+      </div>
+
+      <button type="submit" id="btnSalvar">Salvar Gasto</button>
+    </form>
+
+    <div id="mensagem"></div>
+  </div>
+
+  <script>
+    // Cole entre as aspas o link gerado na implantação do Google Apps Script
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxX5Hd2-WyIQf48LLvVWy14Hq38foELWTN2kuu9O6iq9ODVewj2-n-FDR949t3ZAKmLFQ/exec";
+
+    // Captura os elementos da tela para manipularmos no código
+    const form = document.getElementById("formGastos");
+    const btnSalvar = document.getElementById("btnSalvar");
+    const divMensagem = document.getElementById("mensagem");
+
+    // Escuta o evento de envio do formulário
+    form.addEventListener("submit", function(evento) {
+      // Impede que a página recarregue (comportamento padrão do HTML)
+      evento.preventDefault();
+
+      // Trava o botão para evitar cliques duplos enquanto envia
+      btnSalvar.disabled = true;
+      btnSalvar.textContent = "Salvando...";
+      divMensagem.style.display = "none";
+
+      // Monta o pacote de dados com o que o usuário digitou
+      const dadosDoGasto = {
+        descricao: document.getElementById("descricao").value.trim(),
+        categoria: document.getElementById("categoria").value,
+        valor: document.getElementById("valor").value
+      };
+
+      // Envia os dados para o Google Apps Script usando fetch()
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8" // Evita bloqueio de CORS
+        },
+        body: JSON.stringify(dadosDoGasto) // Transforma o objeto em texto
+      })
+      .then(function(resposta) {
+        return resposta.json(); // Lê a resposta JSON enviada pelo Code.gs
+      })
+      .then(function(resultado) {
+        if (resultado.status === "sucesso") {
+          mostrarMensagem("Gasto salvo com sucesso!", "sucesso");
+          form.reset(); // Limpa os campos do formulário
+        } else {
+          mostrarMensagem("Erro na planilha: " + resultado.mensagem, "erro");
+        }
+      })
+      .catch(function(erro) {
+        mostrarMensagem("Falha na conexão. Verifique a URL do script.", "erro");
+        console.error("Erro detalhado:", erro);
+      })
+      .finally(function() {
+        // Destrava o botão independente de ter dado certo ou errado
+        btnSalvar.disabled = false;
+        btnSalvar.textContent = "Salvar Gasto";
+      });
+    });
+
+    // Função auxiliar para exibir avisos coloridos na tela
+    function mostrarMensagem(texto, tipo) {
+      divMensagem.textContent = texto;
+      divMensagem.className = tipo; // Aplica a classe CSS .sucesso ou .erro
+      divMensagem.style.display = "block";
+    }
+  </script>
+
+</body>
+</html>
